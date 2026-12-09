@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Flappy Love</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game" width="400" height="700"></canvas>
+
+    <div id="hud">
+      <div id="score">0</div>
+    </div>
+
+    <div id="message-banner"></div>
+
+    <div id="start-screen" class="overlay">
+      <div class="panel">
+        <div class="heart big-heart">&#10084;</div>
+        <h1 id="start-title"></h1>
+        <p id="start-tap">Toca para empezar</p>
+      </div>
+    </div>
+
+    <div id="gameover-screen" class="overlay hidden">
+      <div class="panel">
+        <h2>Game Over</h2>
+        <p id="final-score">Puntos: 0</p>
+        <p id="best-score">Récord: 0</p>
+        <p id="gameover-msg"></p>
+        <button id="restart-btn">Reintentar</button>
+      </div>
+    </div>
+
+    <button id="mute-btn" title="Silenciar">&#128266;</button>
+  </div>
+
+<script src="./script.js"></script>
+</body>
+</html>
