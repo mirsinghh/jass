@@ -9,26 +9,26 @@ const CONFIG = {
 
   // Un mensaje por cada barril superado (10 en total)
   barrelMessages: [
-    "oleeee",                     // Barril 1
+    "damm, ya llevas 1 barril ehh, oleeee",                     // Barril 1
     "no veas tia tu si que sabes ehh", // Barril 2
     "jijiji bandar",              // Barril 3
-    "vas que te sales <3",        // Barril 4 (editable)
-    "sigue sigue campeona",       // Barril 5 (editable)
-    "ohhh que crack",             // Barril 6 (editable)
-    "me tienes loco",             // Barril 7 (editable)
-    "esto ya es otro nivel",      // Barril 8 (editable)
-    "casi casi!",                 // Barril 9 (editable)
-    "una mas para el 10!!",       // Barril 10 (editable)
+    "no me lo puedo creer",        // Barril 4 (editable)
+    "god damm, no pense que llegarias tan lejos",       // Barril 5 (editable)
+    "pencho pencho ho gayi",             // Barril 6 (editable)
+    "omg cuchipoo",             // Barril 7 (editable)
+    "quiero chocolate lind",      // Barril 8 (editable)
+    "shabashhhh cuchipoo",                 // Barril 9 (editable)
+    "no puede ser, lo lograste, mi amor <3",       // Barril 10 (editable)
   ],
 
   // Mensaje especial al superar el barril número 10
-  finalMessage: "LO HICISTE! eres lo mas grande que me ha pasado <3",
+  finalMessage: "ok, he de confesar que tus habilidades son impresionantes",
 
   // Mensaje genérico tras el barril 10 (deja "" para no mostrar nada)
-  afterTenMessage: "",
+  afterTenMessage: "tia, no hay mas mensajes ya jajsja. bs kar",
 
   // Mensaje de la pantalla de Game Over
-  gameOverMessage: "no pasa nada mi amor, lo intentamos otra vez <3",
+  gameOverMessage: "cmon mi cuchipoo, puedes hacerlo mejor bandar <3",
 
   // --- Jugabilidad (dificultad amable) ---
   gravity: 1400,        // px/s^2
@@ -40,20 +40,45 @@ const CONFIG = {
   pipeSpacing: 260,     // distancia horizontal entre barriles
   pipeMargin: 90,       // margen mínimo arriba/abajo para el hueco
 
+  // --- Dificultad progresiva (leve, tras pasar varios barriles) ---
+  difficulty: {
+    rampStartBarrel: 10,    // a partir de qué barril empieza a acelerar
+    speedPerBarrel: 4,      // px/s extra por cada barril superado después
+    maxExtraSpeed: 90,      // tope de velocidad extra añadida
+  },
+
+  // --- Sonido ---
+  musicEnabled: true, // música de fondo simple en bucle (se silencia con el botón 🔊)
+
   // --- Colores principales (paleta romántica) ---
   colors: {
+    // Cielo de día (inicio de la partida)
     skyTop: "#ffd6e8",
     skyMid: "#ffb3d9",
     skyBottom: "#caa0e8",
+    // Cielo de atardecer (progreso medio)
+    skySunsetTop: "#ffb199",
+    skySunsetMid: "#ff8aa6",
+    skySunsetBottom: "#8b5fb8",
+    // Cielo de noche (mucho progreso)
+    skyNightTop: "#2a1850",
+    skyNightMid: "#4a2470",
+    skyNightBottom: "#1c0f3a",
+
     bird: "#ff6fa5",
     birdDark: "#d6447e",
     birdLight: "#ffc2dd",
+    birdBow: "#ff2e74",
+    birdHurt: "#c21807",
     beak: "#ffb347",
     pipeBody: "#e85d8a",
     pipeDark: "#b83464",
     pipeRim: "#fff0f6",
     floor: "#7a1f4d",
     floorLight: "#a8326f",
+    // Colores de los "peditos" (corazoncitos verde-marrón)
+    fartGreen: "#8a9a3d",
+    fartBrown: "#6b4a2b",
   },
 };
 // ============================================================
@@ -110,53 +135,79 @@ function drawSprite(grid, palette, x, y, scale = PX) {
   }
 }
 
-// Sprites del pájaro (3 frames de aleteo)
+// Sprites del pájaro: más grande, con lazo, y un ciclo de aleteo más suave
 const BIRD_PALETTE = {
   B: CONFIG.colors.bird,
   D: CONFIG.colors.birdDark,
   L: CONFIG.colors.birdLight,
   K: "#3a0f24",
+  H: CONFIG.colors.birdHurt,
+  P: CONFIG.colors.birdBow,
   W: "#ffffff",
   O: CONFIG.colors.beak,
 };
 
-const BIRD_FRAMES = [
-  [
-    "...DDDD.....",
-    "..DBBBBD....",
-    ".DBBLBBBD...",
-    "DBBBLBBBBD..",
-    "DBBBBBBBBDO.",
-    "DKBBBBBBBOO.",
-    ".DBBBBBBD...",
-    "..DDBWWD....",
-    "...DWWWWD...",
-    "....DDDD....",
-  ],
-  [
-    "............",
-    "...DDDD.....",
-    "..DBBBBD....",
-    ".DBBLBBBD...",
-    "DBBBLBBBBD..",
-    "DBBBBBBBBDO.",
-    "DKBBBBBBBOO.",
-    ".DWWWWWWD...",
-    "..DDDDDD....",
-    "............",
-  ],
-  [
-    "...DDDD.....",
-    "..DBBBBD....",
-    ".DBBLBBBD...",
-    "DBBBLBBBBD..",
-    "DWWWWWWWWDO.",
-    "DKWWWWWWWOO.",
-    ".DWWWWWWD...",
-    "..DDDDDD....",
-    "............",
-    "............",
-  ],
+// Ala arriba del todo
+const BIRD_WING_UP = [
+  "...DDDD......",
+  "..DBBBBD.....",
+  ".DBPPBBBBD...",
+  "DBBBBBBBBBD..",
+  "DBBBBLBBBBBDO",
+  "DKBBBBBBBBBOO",
+  "DBBBBBBBBBBD.",
+  ".DBBBBBBBBD..",
+  "..DWWWWWWD...",
+  "...DWWWWD....",
+  "....DDDD.....",
+];
+
+// Ala a media altura
+const BIRD_WING_MID = [
+  "...DDDD......",
+  "..DBBBBD.....",
+  ".DBPPBBBBD...",
+  "DBBBBBBBBBD..",
+  "DBBBBLBBBBBDO",
+  "DKBBBBBBBBBOO",
+  "DBBBWBBBBBBD.",
+  ".DBBWWBBBBD..",
+  "..DWWWWWWD...",
+  "...DDDDDD....",
+  ".............",
+];
+
+// Ala totalmente desplegada/abajo
+const BIRD_WING_DOWN = [
+  "...DDDD......",
+  "..DBBBBD.....",
+  ".DBPPBBBBD...",
+  "DBBBBBBBBBD..",
+  "DBBBBLBBBBBDO",
+  "DKBBBBBBBBBOO",
+  "DWWWWWWWWWWD.",
+  ".DWWWWWWWWD..",
+  "..DDDDDDDD...",
+  ".............",
+  ".............",
+];
+
+// Ciclo de 5 fotogramas (arriba -> medio -> abajo -> medio -> arriba) para un aleteo suave
+const BIRD_FRAMES = [BIRD_WING_UP, BIRD_WING_MID, BIRD_WING_DOWN, BIRD_WING_MID, BIRD_WING_UP];
+
+// Cara de choque: ojo "dolorido" en vez del ojo normal
+const BIRD_HIT_FRAME = [
+  "...DDDD......",
+  "..DBBBBD.....",
+  ".DBPPBBBBD...",
+  "DBBBBBBBBBD..",
+  "DBBBBLBBBBBDO",
+  "DHBBBBBBBBBOO",
+  "DWWWWWWWWWWD.",
+  ".DWWWWWWWWD..",
+  "..DDDDDDDD...",
+  ".............",
+  ".............",
 ];
 
 const HEART_PIXELS = [
@@ -232,17 +283,52 @@ for (let i = 0; i < 14; i++) {
   });
 }
 
+function hexToRgb(hex) {
+  const v = parseInt(hex.slice(1), 16);
+  return { r: (v >> 16) & 255, g: (v >> 8) & 255, b: v & 255 };
+}
+
+function lerpColor(hexA, hexB, t) {
+  const a = hexToRgb(hexA);
+  const b = hexToRgb(hexB);
+  const r = Math.round(a.r + (b.r - a.r) * t);
+  const g = Math.round(a.g + (b.g - a.g) * t);
+  const bl = Math.round(a.b + (b.b - a.b) * t);
+  return `rgb(${r}, ${g}, ${bl})`;
+}
+
+// El cielo pasa de día -> atardecer -> noche según el progreso (puntuación)
+function skyProgress(score) {
+  return Math.max(0, Math.min(1, score / 16));
+}
+
 function drawBackground(dt, elapsed) {
+  const c = CONFIG.colors;
+  const t = skyProgress(score);
+  let top, mid, bottom;
+  if (t < 0.5) {
+    const k = t / 0.5;
+    top = lerpColor(c.skyTop, c.skySunsetTop, k);
+    mid = lerpColor(c.skyMid, c.skySunsetMid, k);
+    bottom = lerpColor(c.skyBottom, c.skySunsetBottom, k);
+  } else {
+    const k = (t - 0.5) / 0.5;
+    top = lerpColor(c.skySunsetTop, c.skyNightTop, k);
+    mid = lerpColor(c.skySunsetMid, c.skyNightMid, k);
+    bottom = lerpColor(c.skySunsetBottom, c.skyNightBottom, k);
+  }
+
   const g = ctx.createLinearGradient(0, 0, 0, GAME_H);
-  g.addColorStop(0, CONFIG.colors.skyTop);
-  g.addColorStop(0.55, CONFIG.colors.skyMid);
-  g.addColorStop(1, CONFIG.colors.skyBottom);
+  g.addColorStop(0, top);
+  g.addColorStop(0.55, mid);
+  g.addColorStop(1, bottom);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, GAME_W, GAME_H);
 
+  const starBoost = 0.3 + 0.7 * t;
   for (const s of sparkles) {
     const tw = 0.4 + 0.6 * Math.abs(Math.sin(elapsed * 0.002 + s.phase));
-    drawSparkle(s.x, s.y, s.scale, "#ffffff", tw * 0.8);
+    drawSparkle(s.x, s.y, s.scale, "#ffffff", tw * 0.8 * starBoost);
   }
 
   for (const h of cloudHearts) {
@@ -337,6 +423,7 @@ function flap() {
   if (state === "gameover") return;
   bird.vy = CONFIG.jumpForce;
   playSound("jump");
+  spawnFartHearts(bird.x - 8, bird.y + 10, 3, false);
 }
 
 function startGame() {
@@ -346,11 +433,13 @@ function startGame() {
   gameoverScreen.classList.add("hidden");
   bird.vy = CONFIG.jumpForce;
   playSound("jump");
+  startMusic();
 }
 
 function endGame() {
   state = "gameover";
   playSound("hit");
+  vibrate(200);
   if (score > best) {
     best = score;
     localStorage.setItem("flappyLoveBest", String(best));
@@ -392,8 +481,38 @@ function spawnHeartRain() {
   }
 }
 
+// "Peditos" verde-marrón: al propulsarse (pequeño) y al pasar un barril (grande)
+function spawnFartHearts(x, y, count, big) {
+  for (let i = 0; i < count; i++) {
+    const speed = big ? 60 + Math.random() * 90 : 40 + Math.random() * 50;
+    const life = big ? 0.9 : 0.55;
+    particles.push({
+      x: x + (Math.random() - 0.5) * 8,
+      y: y + (Math.random() - 0.5) * 8,
+      vx: -speed + (Math.random() - 0.5) * 20,
+      vy: (Math.random() - 0.5) * 40 - 10,
+      scale: big ? 2.5 + Math.random() * 2.5 : 1.5 + Math.random() * 1.5,
+      color: Math.random() > 0.5 ? CONFIG.colors.fartGreen : CONFIG.colors.fartBrown,
+      life,
+      maxLife: life,
+    });
+  }
+}
+
+function vibrate(ms) {
+  if (navigator.vibrate) {
+    try {
+      navigator.vibrate(ms);
+    } catch (e) {
+      /* vibración no disponible, se ignora */
+    }
+  }
+}
+
 function onBarrelPassed(newScore) {
   playSound("point");
+  vibrate(25);
+  spawnFartHearts(bird.x - 10, bird.y + 6, 7, true);
   if (newScore <= 10) {
     showMessage(CONFIG.barrelMessages[newScore - 1]);
   }
@@ -406,8 +525,17 @@ function onBarrelPassed(newScore) {
 }
 
 // ---------- Update / física (independiente de FPS) ----------
+let currentPipeSpeed = CONFIG.pipeSpeed;
+
 function update(dt) {
   if (state !== "playing") return;
+
+  const { rampStartBarrel, speedPerBarrel, maxExtraSpeed } = CONFIG.difficulty;
+  const extraSpeed = Math.min(
+    maxExtraSpeed,
+    Math.max(0, score - rampStartBarrel) * speedPerBarrel
+  );
+  currentPipeSpeed = CONFIG.pipeSpeed + extraSpeed;
 
   bird.vy += CONFIG.gravity * dt;
   if (bird.vy > CONFIG.maxFallSpeed) bird.vy = CONFIG.maxFallSpeed;
@@ -416,14 +544,14 @@ function update(dt) {
   const targetRot = Math.max(-0.5, Math.min(0.9, bird.vy / 500));
   bird.rotation += (targetRot - bird.rotation) * Math.min(1, dt * 10);
 
-  distanceSinceSpawn += CONFIG.pipeSpeed * dt;
+  distanceSinceSpawn += currentPipeSpeed * dt;
   if (distanceSinceSpawn >= CONFIG.pipeSpacing) {
     distanceSinceSpawn = 0;
     spawnPipe();
   }
 
   for (const p of pipes) {
-    p.x -= CONFIG.pipeSpeed * dt;
+    p.x -= currentPipeSpeed * dt;
 
     if (!p.passed && p.x + CONFIG.pipeWidth < bird.x) {
       p.passed = true;
@@ -458,12 +586,19 @@ function update(dt) {
   }
 
   for (const particle of particles) {
+    if (particle.vx !== undefined) {
+      particle.vy += 80 * dt;
+      particle.x += particle.vx * dt;
+    }
     particle.y += particle.vy * dt;
+    if (particle.life !== undefined) particle.life -= dt;
   }
-  particles = particles.filter((pt) => pt.y < GAME_H + 20);
+  particles = particles.filter(
+    (pt) => pt.y < GAME_H + 20 && (pt.life === undefined || pt.life > 0)
+  );
 
   frameTimer += dt;
-  if (frameTimer > 0.1) {
+  if (frameTimer > 0.09) {
     frameTimer = 0;
     frameIndex = (frameIndex + 1) % BIRD_FRAMES.length;
   }
@@ -478,18 +613,34 @@ function render(dt) {
     drawPipe(p.x, 0, p.gapY, CONFIG.pipeGap);
   }
 
-  if (running) floorOffset += CONFIG.pipeSpeed * dt;
+  if (running) floorOffset += currentPipeSpeed * dt;
   drawFloor(floorOffset);
 
   ctx.save();
-  ctx.translate(bird.x, bird.y);
-  ctx.rotate(bird.rotation);
-  const frame = state === "playing" ? BIRD_FRAMES[frameIndex] : BIRD_FRAMES[0];
+  let drawX = bird.x;
+  let drawY = bird.y;
+  let rotation = bird.rotation;
+  let frame;
+  if (state === "playing") {
+    frame = BIRD_FRAMES[frameIndex];
+  } else if (state === "gameover") {
+    frame = BIRD_HIT_FRAME;
+  } else {
+    // Pantalla de inicio: el pájaro revolotea arriba, visible sobre el panel
+    const idleFrame = Math.floor(elapsed / 110) % BIRD_FRAMES.length;
+    frame = BIRD_FRAMES[idleFrame];
+    drawX = GAME_W * 0.5;
+    drawY = 130 + Math.sin(elapsed * 0.0025) * 16;
+    rotation = Math.sin(elapsed * 0.0025) * 0.12;
+  }
+  ctx.translate(drawX, drawY);
+  ctx.rotate(rotation);
   drawSprite(frame, BIRD_PALETTE, -18, -15);
   ctx.restore();
 
   for (const pt of particles) {
-    drawPixelHeart(pt.x, pt.y, pt.scale, pt.color, 0.9);
+    const alpha = pt.life !== undefined ? Math.max(0, pt.life / pt.maxLife) * 0.9 : 0.9;
+    drawPixelHeart(pt.x, pt.y, pt.scale, pt.color, alpha);
   }
 }
 
@@ -565,6 +716,41 @@ muteBtn.addEventListener("click", () => {
   muted = !muted;
   muteBtn.innerHTML = muted ? "&#128263;" : "&#128266;";
 });
+
+// ---------- Música de fondo (melodía simple generada, en bucle) ----------
+const MUSIC_NOTES = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 523.25, 659.25];
+let musicStarted = false;
+let musicStep = 0;
+
+function scheduleMusicNote() {
+  if (!musicStarted) return;
+  if (!muted && running && CONFIG.musicEnabled) {
+    try {
+      const ac = getAudioCtx();
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = "sine";
+      osc.frequency.value = MUSIC_NOTES[musicStep % MUSIC_NOTES.length];
+      gain.gain.setValueAtTime(0.0001, ac.currentTime);
+      gain.gain.linearRampToValueAtTime(0.025, ac.currentTime + 0.05);
+      gain.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 0.38);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start();
+      osc.stop(ac.currentTime + 0.4);
+    } catch (e) {
+      /* audio no disponible, se ignora */
+    }
+  }
+  musicStep++;
+  setTimeout(scheduleMusicNote, 420);
+}
+
+function startMusic() {
+  if (musicStarted || !CONFIG.musicEnabled) return;
+  musicStarted = true;
+  scheduleMusicNote();
+}
 
 // ---------- Controles ----------
 function handleInput(e) {
