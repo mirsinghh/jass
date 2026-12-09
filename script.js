@@ -27,6 +27,9 @@ const CONFIG = {
   // Mensaje genérico tras el barril 10 (deja "" para no mostrar nada)
   afterTenMessage: "tia, no hay mas mensajes ya jajsja. bs kar",
 
+  // A partir de qué barril deja de mostrarse el mensaje genérico de arriba
+  afterTenMessageLastBarrel: 15,
+
   // Mensaje de la pantalla de Game Over
   gameOverMessage: "cmon mi cuchipoo, puedes hacerlo mejor bandar <3",
 
@@ -519,7 +522,11 @@ function onBarrelPassed(newScore) {
   if (newScore === 10) {
     showMessage(CONFIG.finalMessage);
     spawnHeartRain();
-  } else if (newScore > 10 && CONFIG.afterTenMessage) {
+  } else if (
+    newScore > 10 &&
+    newScore <= CONFIG.afterTenMessageLastBarrel &&
+    CONFIG.afterTenMessage
+  ) {
     showMessage(CONFIG.afterTenMessage);
   }
 }
